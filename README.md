@@ -54,7 +54,7 @@ Docxtor is a folder of static files, so any web server can host it. Each release
 
 ### Put the editor in your own product
 
-The editor is also a component (`<docxtor-editor src="/report.docx">`, or the `DocxtorEditor` API), and the engine runs on its own in browsers, Node and edge functions. The npm packages (`@docxtor/core`, `@docxtor/extensions`, `@docxtor/editor`) are not published yet; [the embedding guide](https://docxtor.tinycommit.dev/docs/embedding) shows how to use them from a checkout. To let your users use the AI without a key in the page, see [the AI guide](docs/ai/your-users.md#giving-your-users-the-ai-without-a-key-in-the-page).
+The editor is also a component (`<docxtor-editor src="/report.docx">`, or the `DocxtorEditor` API), and the engine runs on its own in browsers, Node and edge functions. Install it with `npm install @docxtor/editor`, or the engine alone with `npm install @docxtor/core`; [the embedding guide](https://docxtor.tinycommit.dev/docs/embedding) shows how. To let your users use the AI without a key in the page, see [the AI guide](docs/ai/your-users.md#giving-your-users-the-ai-without-a-key-in-the-page).
 
 ### The command line
 

@@ -2,13 +2,17 @@
 
 You can run Docxtor inside your own product in three ways: as an HTML element, as a JavaScript component, or as a headless engine with no UI. Docxtor is MIT / Apache-2.0, so commercial use is free. It needs no server either; your app decides where documents are stored.
 
-> **The packages are not on npm yet.** `@docxtor/core`, `@docxtor/extensions` and `@docxtor/editor` live in this repository (`packages/`). What is released is the repository, the hosted app, the self-hosting archive and the CLI and MCP downloads, so `npm install @docxtor/editor` does not work. Use the code from a checkout:
->
-> 1. `git clone` the repository, then `npm install && npm run wasm` (the engine as WebAssembly; see [CONTRIBUTING.md](../CONTRIBUTING.md) for what you need first).
-> 2. `npm install` links the three packages into `node_modules/@docxtor/`, so code inside the checkout (a page under `web/`, a script) imports `@docxtor/core`, `@docxtor/extensions` and `@docxtor/editor` by those names. They export TypeScript source (`src/index.ts`), not built JavaScript: Vite bundles it, and Node 22.18 or later runs it by stripping the types.
-> 3. Or skip the packages: `npm run build` makes the whole app as static files in `web/dist`, and you host it yourself ([Putting Docxtor online](deploy.md)).
->
-> To try the packages as they will be installed, `npm run pack:packages` builds the shipped engine and packs the three tarballs into `build/npm/`, and `npm install ./build/npm/docxtor-core-0.1.0.tgz ./build/npm/docxtor-extensions-0.1.0.tgz ./build/npm/docxtor-editor-0.1.0.tgz` installs them into your own project. `npm run test:packages` does that in throwaway apps for Node, TypeScript, Vite, webpack, esbuild and Next.
+Install the editor from npm. It brings the engine (`@docxtor/core`) and the extension API (`@docxtor/extensions`) with it and re-exports both:
+
+*Sketch, not run by a test: it downloads from npm. `npm run test:packages` installs the same packages from their tarballs.*
+
+```sh
+npm install @docxtor/editor
+```
+
+For the engine alone, with no UI (a script, a server, an edge function), run `npm install @docxtor/core`. The packages hold built JavaScript, TypeScript types and the engine as WebAssembly. They work with Vite, webpack, esbuild and Next, and in Node 20 or later.
+
+> To work on the packages themselves, use a checkout: `git clone` the repository, then `npm install && npm run wasm` (see [CONTRIBUTING.md](../CONTRIBUTING.md) for what you need first). `npm install` links the three packages into `node_modules/@docxtor/`, where they export TypeScript source. `npm run pack:packages` packs them as they are published into `build/npm/`, and `npm run test:packages` installs those tarballs into throwaway Node, TypeScript, Vite, webpack, esbuild and Next apps.
 >
 > Every example below that is a program is run by `npm test` or by the browser spec `e2e/docs-examples.spec.ts`, against these workspace packages. [`web/examples/embed.html`](../web/examples/embed.html) puts two editors on one page; run `npm run dev` and open `/examples/embed.html` to try it.
 
