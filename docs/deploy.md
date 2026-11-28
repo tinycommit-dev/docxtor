@@ -68,7 +68,7 @@ npm publish docxtor-extensions-0.1.0.tgz --access public
 npm publish docxtor-editor-0.1.0.tgz --access public
 ```
 
-4. For each of the three packages on npmjs.com (Settings, Trusted publishing, GitHub Actions): organisation `tinycommit-dev`, repository `docxtor`, workflow `release.yml`, environment `npm`. npm drops a trusted publisher that publishes nothing within two days of being added, so do this close to the next release (or add it again).
+4. For each of the three packages on npmjs.com (Settings, Trusted publishing, GitHub Actions): organisation `tinycommit-dev`, repository `docxtor`, workflow `release.yml`, environment `npm`, with **Allow npm publish** ticked (the workflow runs `npm publish`; `npm dist-tag` is not needed). npm drops a trusted publisher that publishes nothing within two days of being added, so do this close to the next release (or add it again).
 5. Then, in each package's settings, Publishing access: "Require two-factor authentication and disallow tokens", so only the workflow (and a person with two-factor authentication) can publish.
 
 After that a tag publishes the new version of all three. Optional: required reviewers on the `npm` environment (GitHub, Settings, Environments) make the publish wait for a person's click.
