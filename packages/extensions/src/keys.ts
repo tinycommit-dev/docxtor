@@ -1,4 +1,5 @@
 // Keyboard shortcuts written as "Mod+Shift+P" or "Alt+/": parsing, matching key events, and display.
+import { ExtensionError } from "./errors.ts";
 
 /** The parts of a KeyboardEvent a shortcut looks at. */
 export interface KeyLike {
@@ -36,9 +37,9 @@ export function parseChord(spec: string, mac: boolean): Chord {
     else if (p === "ctrl" || p === "control") c.ctrl = true;
     else if (p === "alt" || p === "option" || p === "opt") c.alt = true;
     else if (p === "shift") c.shift = true;
-    else throw new Error(`Unknown modifier "${raw}" in shortcut "${spec}"`);
+    else throw new ExtensionError("invalid_shortcut", `Unknown modifier "${raw}" in shortcut "${spec}"`);
   }
-  if (!c.key) throw new Error(`Shortcut "${spec}" has no key`);
+  if (!c.key) throw new ExtensionError("invalid_shortcut", `Shortcut "${spec}" has no key`);
   return c;
 }
 

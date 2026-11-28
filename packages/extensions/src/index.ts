@@ -15,6 +15,7 @@ export * from "./types.ts";
 export { DEFAULT_ICON_PACK, ExtensionHost, Registry, type AddOptions, type Entry, type ExtensionInfo, type HostServices, type TakenKey } from "./host.ts";
 export { languageMatches, mergeIssues } from "./checkers.ts";
 export { buildInstruction, FIELD_CATEGORIES, parseInstruction, quoteWord, readValues, type FieldValues, type ParsedField } from "./fields.ts";
+export { ExtensionError, type ExtensionErrorCode } from "./errors.ts";
 export * from "./smart.ts";
 export { columnWidth, sortViews, type ViewHandle, type ViewMode } from "./views.ts";
 export { formatChord, matches, parseChord, specFromEvent, type Chord, type KeyLike } from "./keys.ts";

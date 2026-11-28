@@ -11,7 +11,7 @@ export interface SelectionInfo {
 }
 
 export interface DocumentApi {
-  /** The open document's engine, for anything the API doesn't cover. Null when nothing is open. */
+  /** The open document's engine, for anything the API doesn't cover: the same `Engine` API as `@docxtor/core` (its methods and ops, nothing internal). Null when nothing is open. */
   readonly engine: Engine | null;
   /** The file name, e.g. `Report.docx`. */
   readonly name: string | null;

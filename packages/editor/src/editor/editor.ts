@@ -134,25 +134,27 @@ export class Editor {
   zoomSet = false;
   stage: HTMLElement;
   sheets: HTMLElement;
+  /** @internal */
   paginator!: Paginator;
+  /** @internal */
   readonly ruler: Ruler;
-  /** Non-printing characters (¶, spaces, tabs, breaks), drawn over the pages (see marks.ts). */
+  /** Non-printing characters (¶, spaces, tabs, breaks), drawn over the pages (see marks.ts). @internal */
   readonly marks: NonPrinting;
-  /** Wavy underlines under misspelled words, drawn over the pages (see spell-layer.ts); idle until a checker is set. */
+  /** Wavy underlines under misspelled words, drawn over the pages (see spell-layer.ts); idle until a checker is set. @internal */
   readonly spell: SpellLayer;
-  /** The other selected ranges, next to the real selection (see multi-select.ts). Empty most of the time. */
+  /** The other selected ranges, next to the real selection (see multi-select.ts). Empty most of the time. @internal */
   readonly extra: ExtraSelection;
-  /** The vertical ruler beside the page that holds the caret (see vruler.ts). */
+  /** The vertical ruler beside the page that holds the caret (see vruler.ts). @internal */
   readonly vruler: VRuler;
-  /** The ribbons in the margin where visible bookmarks start (see bookmarks.ts). */
+  /** The ribbons in the margin where visible bookmarks start (see bookmarks.ts). @internal */
   readonly bookmarkMarks: BookmarkMarks;
-  /** Gridlines and text boundaries, drawn between the sheets and the text (see guides.ts). */
+  /** Gridlines and text boundaries, drawn between the sheets and the text (see guides.ts). @internal */
   readonly guides: PageGuides;
   /** The other panes of a split window: editors of the same document, which draw every change this one makes (see split.ts). */
   readonly peers = new Set<Editor>();
-  /** Field codes shown in place of results (View, Field codes). */
+  /** Field codes shown in place of results (View, Field codes). @internal */
   readonly fieldCodes: FieldCodes = new FieldCodes({ setCode: (p, o, instr) => this.setFieldCode({ p, o }, instr) });
-  /** What the host provides for fields: the user, extensions' evaluators, the update-before-printing setting. */
+  /** What the host provides for fields: the user, extensions' evaluators, the update-before-printing setting. @internal */
   fieldServices: FieldServices | null = null;
   /** The page setup as of the last load or reload (the engine builds it again on every call). */
   setup: PageSetup | null = null;
@@ -183,13 +185,13 @@ export class Editor {
   plainPaste = false;
   layoutTimer = 0;
   zoom = 1;
-  /** Which zoom is in force (a fixed factor, the page width, a whole page, several pages) and how the wheel and pinches change it (see zoom.ts). */
+  /** Which zoom is in force (a fixed factor, the page width, a whole page, several pages) and how the wheel and pinches change it (see zoom.ts). @internal */
   readonly zoomer = new Zoomer(this);
-  /** Several pages side by side, a read-only picture of the pages (see page-grid.ts). */
+  /** Several pages side by side, a read-only picture of the pages (see page-grid.ts). @internal */
   readonly grid: PageGrid;
-  /** Headings folded away, and the Outline view's levels (see folds.ts). */
+  /** Headings folded away, and the Outline view's levels (see folds.ts). @internal */
   readonly folds: Folds;
-  /** The arrows that fold headings, in the margin (see fold-marks.ts). */
+  /** The arrows that fold headings, in the margin (see fold-marks.ts). @internal */
   readonly foldMarks: FoldMarks;
   /** The unbroken layout in force (null for pages), as asked for; its sizes are worked out from the window. */
   contSpec: ContinuousSpec | null = null;
@@ -208,17 +210,17 @@ export class Editor {
   command(id: string, ...args: unknown[]): Promise<CommandResult> {
     return this.hooks.command ? this.hooks.command(id, ...args) : Promise.resolve({ status: "unavailable" });
   }
-  /** Captions added when a table or a picture goes in (Insert, Caption, AutoCaption); the host sets them. */
+  /** Captions added when a table or a picture goes in (Insert, Caption, AutoCaption); the host sets them. @internal */
   autoCaptions: AutoCaptions = {};
   /** Called when the person changes the AutoCaption settings, so the host can keep them. */
   autoCaptionsSave: ((a: AutoCaptions) => void) | null = null;
-  /** Pasting: the converters, the default way to paste and the Paste options button (see paste-flow.ts). */
+  /** Pasting: the converters, the default way to paste and the Paste options button (see paste-flow.ts). @internal */
   readonly pasteFlow = new PasteFlow(this);
-  /** Dragging selected text to move or copy it (see drag-drop.ts). */
+  /** Dragging selected text to move or copy it (see drag-drop.ts). @internal */
   readonly dnd = new DragDrop(this);
-  /** Copy formatting and the format painter (see format-painter.ts). */
+  /** Copy formatting and the format painter (see format-painter.ts). @internal */
   readonly painter = new Painter(this);
-  /** Everything this editor registers globally; released by destroy(). */
+  /** Everything this editor registers globally; released by destroy(). @internal */
   readonly life = new Lifetime();
   /** The browser's own spellcheck (red underlines and its right-click suggestions); off while Docxtor's checker is on. */
   nativeSpell = true;
@@ -459,7 +461,7 @@ export class Editor {
     return { pageW: b.w, pageH: b.h };
   }
 
-  /** What objects placed from the page need to know about the pages (see float-place.ts). */
+  /** What objects placed from the page need to know about the pages (see float-place.ts). @internal */
   get floatHost(): FloatHost {
     return {
       stage: this.stage,
@@ -615,7 +617,7 @@ export class Editor {
     if (!this.readOnly && (steps > 1 ? this.engine.redoSteps(steps) : this.engine.redo())) this.afterHistory();
   }
 
-  /** Why this pane can't be changed (its own view or tool); see `locks.ts`. Reasons for the whole window are `windowLocks`. */
+  /** Why this pane can't be changed (its own view or tool); see `locks.ts`. Reasons for the whole window are `windowLocks`. @internal */
   readonly locks = new LockSet(() => {
     this.applyReadOnly();
     this.hooks.onReadOnly?.();

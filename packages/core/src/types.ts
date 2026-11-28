@@ -8,3 +8,6 @@ export * from "./types/document-ops.ts";
 export * from "./types/fields.ts";
 export * from "./types/citations.ts";
 export * from "./types/controls.ts";
+
+/** A paragraph that changed between two points in time: its id, its text before (null: it was added) and its text after (null: it was deleted). */
+export type ParagraphChange = [id: number, before: string | null, after: string | null];

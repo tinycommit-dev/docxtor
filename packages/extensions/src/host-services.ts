@@ -1,4 +1,5 @@
 // Services the host asks its registries for: the @ menu, people, files, link previews, inspectors, comparers, fields, importers.
+import { ExtensionError } from "./errors.ts";
 import type { ExtensionHost } from "./host.ts";
 import type { AtMenuItem, AtMenuSection, FileRef, LinkPreview, Person } from "./smart.ts";
 import type { DocumentComparer, FieldCall, FieldType, Importer, Inspector, InspectorReport } from "./types.ts";
@@ -111,7 +112,7 @@ export async function inspect(host: ExtensionHost, signal: AbortSignal = new Abo
     document: host.services.document,
     signal,
     exec: () => {
-      throw new Error("inspect() looks and does not change the document; use remove()");
+      throw new ExtensionError("invalid_call", "inspect() looks and does not change the document; use remove()");
     },
   };
   return Promise.all(

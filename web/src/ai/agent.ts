@@ -54,16 +54,16 @@ export class Agent {
   }
 
   private context(): string {
-    const doc = this.editor.engine.raw;
+    const doc = this.editor.engine;
     const name = this.editor.engine.fileName;
     let ctx = `<document name="${name}">\n${doc.summary()}\n`;
     const script = doc.docscript(100000);
     if (script.length < 60000) ctx += `\nCurrent content (DocScript):\n${script}`;
-    else ctx += `\nOutline:\n${doc.outline()}\nThe document is long: use read_document with \`start\` to read sections, or search.\n${doc.docscript(120)}`;
+    else ctx += `\nOutline:\n${doc.outlineText()}\nThe document is long: use read_document with \`start\` to read sections, or search.\n${doc.docscript(120)}`;
     ctx += "</document>";
     const r = this.editor.range();
     if (r && !this.editor.collapsed()) {
-      ctx += `\n<selection>\n${doc.selectionContext(r[0].p, r[0].o, r[1].p, r[1].o)}</selection>`;
+      ctx += `\n<selection>\n${doc.selectionContext(r[0], r[1])}</selection>`;
     } else if (r) {
       ctx += `\n<cursor paragraph="p${r[0].p}" offset="${r[0].o}"/>`;
     }

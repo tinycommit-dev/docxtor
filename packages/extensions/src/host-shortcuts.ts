@@ -1,4 +1,5 @@
 // The person's own shortcuts: overrides, conflicts, keys given back, and the key handler.
+import { ExtensionError } from "./errors.ts";
 import type { ExtensionHost, TakenKey } from "./host.ts";
 import type { Chord, KeyLike } from "./keys.ts";
 import { matches, parseChord } from "./keys.ts";
@@ -50,7 +51,7 @@ export function defaultShortcutSpecs(host: ExtensionHost, id: string): string[] 
  * one thing. Throws for a shortcut that cannot be parsed.
  */
 export function setShortcuts(host: ExtensionHost, id: string, specs: string[] | null) {
-  if (!host.command(id)) throw new Error(`No command ${id}`);
+  if (!host.command(id)) throw new ExtensionError("unknown_command", `No command ${id}`);
   if (specs === null) {
     delete host.shortcutOverrides[id];
     host.overrideChords.delete(id);

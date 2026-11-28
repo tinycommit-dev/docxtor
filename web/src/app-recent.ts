@@ -23,7 +23,7 @@ export function rememberRecent(app: App, pinned = false) {
     path: ref.path,
     at: Date.now(),
     // A protected document's text must not land in storage in the clear: its tile shows a padlock instead.
-    preview: app.engine.hasPassword ? [] : previewLines(app.engine.raw.docscriptHead(16)),
+    preview: app.engine.hasPassword ? [] : previewLines(app.engine.docscriptHead(16)),
     locked: app.engine.hasPassword || undefined,
     // A document that is pinned keeps its pin (addRecent also keeps the pin of the record already there).
     pinned: pinned || undefined,

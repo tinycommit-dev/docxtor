@@ -1,16 +1,16 @@
 // Password-protection errors, and the package helpers that need no document (template or document, protected or not).
+import { DocxtorError } from "./errors.ts";
 import { wasmIsEncrypted, wasmPackageAsDocument, wasmPackageAsTemplate, wasmPackageKind } from "./engine-wasm.ts";
 
 /** Why a protected file could not be opened. `code` tells the cases apart. */
 export type CryptCode = "encrypted" | "wrong_password" | "integrity" | "corrupt" | "unsupported";
 
 /** A password-protected file could not be opened. `EncryptedError` and `WrongPasswordError` are the two a host asks the person about. */
-export class CryptError extends Error {
-  readonly code: CryptCode;
+export class CryptError extends DocxtorError {
+  declare readonly code: CryptCode;
   constructor(code: CryptCode, message: string) {
-    super(message);
+    super(code, message);
     this.name = "CryptError";
-    this.code = code;
   }
 }
 

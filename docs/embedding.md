@@ -189,9 +189,46 @@ await writeFile("contract-acme.odt", doc.exportOdt()); // exportRtf(), exportHtm
 
 `Engine.open` reads the other formats too, and `engine.openReport` (`format`, `converted`, `notes` as codes) says what was repaired or left out; `Engine.convert(bytes, name)` returns the .docx bytes and the report, and `Engine.sniff(bytes)` says what a file is from its content. `Engine.fromMarkdown(markdown, name)` goes the other way and builds a .docx with Word's styles. `Engine.open(bytes, name, password)` opens a password-protected file (see [Password-protected documents](#password-protected-documents)).
 
-The AI tools behind the assistant and the MCP server work in-process too. `toolDefinitions()` returns the tool schemas for any model's tool-calling loop, and `doc.raw.callTool(name, jsonArgs)` runs one. [Using AI with Docxtor](ai/index.md) describes the tools.
+The AI tools behind the assistant and the MCP server work in-process too. `toolDefinitions()` returns the tool schemas for any model's tool-calling loop, and `doc.runTool(name, input)` runs one. [Using AI with Docxtor](ai/index.md) describes the tools.
 
 Outside JavaScript, the same engine is available as a Rust crate (`crates/docxtor-core`), the `docxtor` CLI and the MCP server.
+
+## Errors
+
+Every error Docxtor throws for a reason your code can act on has a `code`: a short string that stays the same between releases, so you can branch on it instead of on the message (which is written for people, in the person's language in the editor, and may change). The engine's and the editor's errors share that base class; the extension host's `ExtensionError` is a plain `Error` with a `code`, so the extensions package loads without the engine. All of them are exported from `@docxtor/editor` as well.
+
+*Sketch, not run by a test: it needs a document and a page to show the message in.*
+```ts
+import { DocxtorError } from "@docxtor/editor"; // or @docxtor/core
+
+try {
+  await editor.open(bytes, "contract.docx");
+} catch (e) {
+  if (e instanceof DocxtorError && e.code === "damaged") showMessage("That file is too damaged to open.");
+  else throw e;
+}
+```
+
+| Class (package) | `code` | Thrown when |
+| --- | --- | --- |
+| `EngineNotLoadedError` (core) | `engine_not_loaded` | A document is opened or made before `await loadEngine()` finished |
+| `EngineLoadError` (core) | `engine_load_failed` | `loadEngine()` could not fetch or compile the engine; `cause` says why, and calling it again tries again |
+| `EngineCrashedError` (core) | `engine_crashed` | The engine hit an internal fault; it refuses every later call, so nothing it made can be saved over a good copy. Reload the page |
+| `DocumentClosedError` (core) | `document_closed` | A call on an `Engine` after `dispose()` |
+| `OpenError` (core) | `empty`, `unknown`, `not-word`, `damaged`, `damaged-zip`, `no-text`, `too-big`, `doc-encrypted`, `encrypted` | A file could not be opened; `detail` says more (for `not-word`: `spreadsheet`, `presentation`, `pdf`, `epub`, `image` or `archive`) |
+| `CryptError` (core), `EncryptedError`, `WrongPasswordError` | `encrypted`, `wrong_password`, `integrity`, `corrupt`, `unsupported` | A password-protected file needs a password, has a wrong one, or cannot be decrypted |
+| `EngineError` (core) | `read_only` | An edit, an op or an AI tool on a document whose access is `view` |
+| | `not_found` | An op or tool names a paragraph, table or other block that is not in the document |
+| | `invalid_input` | The engine cannot use what it was given (an op with bad arguments, BibTeX or a style definition it cannot read); the message says what is wrong |
+| `EditorError` (editor) | `no_document` | `save()`, `export()` and the like before a document is open |
+| | `unsupported_format` | `open()` got a file that no reader or importer takes |
+| | `no_exporter` | `export(id)` with an id nothing is registered for |
+| | `read_only` | An edit through the extension document API while the editor is read-only |
+| | `not_connected` | A method of `<docxtor-editor>` called while the element is not in a page |
+| | `fetch_failed` | `<docxtor-editor src>` could not fetch its file; `status` is the HTTP status |
+| `ExtensionError` (extensions) | `invalid_extension`, `duplicate_id`, `unknown_extension`, `unknown_command`, `invalid_command`, `invalid_contribution`, `invalid_shortcut`, `invalid_call` | An extension or one of its contributions is not valid, or an id is already taken or unknown; the message names the field |
+
+A call the engine refuses leaves the document as it was. A mistake in the calling code itself (a wrong argument type) is still the `TypeError` JavaScript throws.
 
 ## Theming
 

@@ -13,6 +13,8 @@
 // `guarded` wraps the loose functions it exports. A call that works costs a flag check and a try block, which the engine runs in
 // no time; there is no try/catch around any call site.
 
+import { DocxtorError, EngineNotLoadedError, wrapEngineError } from "./errors.ts";
+
 /** The code of an `EngineCrashedError`, for hosts that tell errors apart without `instanceof`. */
 export type EngineCrashedCode = "engine_crashed";
 
@@ -20,15 +22,28 @@ export type EngineCrashedCode = "engine_crashed";
  * The engine hit a fault (a Rust panic ends in a WebAssembly trap) and can no longer be trusted. Reload the page to go on; what was saved
  * before is as it was. `cause` is the error the browser threw (the console has Rust's own message, written by the panic hook).
  */
-export class EngineCrashedError extends Error {
-  readonly code: EngineCrashedCode = "engine_crashed";
+export class EngineCrashedError extends DocxtorError {
+  declare readonly code: EngineCrashedCode;
   constructor(cause?: unknown) {
-    super("The document engine stopped after an internal error, so nothing it returns can be trusted. Reload the page to go on. Your last saved copy is safe.", cause === undefined ? undefined : { cause });
+    super("engine_crashed", "The document engine stopped after an internal error, so nothing it returns can be trusted. Reload the page to go on. Your last saved copy is safe.", cause === undefined ? undefined : { cause });
     this.name = "EngineCrashedError";
   }
 }
 
 let crash: EngineCrashedError | null = null;
+let loaded = false;
+
+/** Called once the binding is initialised (see `loadEngine`). */
+export function markEngineLoaded(): void {
+  loaded = true;
+}
+
+/** What a call into the binding threw, as the error the caller gets: the crash for a trap, `EngineNotLoadedError` for a call before `loadEngine` finished, an `EngineError` for the engine's own refusals. */
+function thrown(e: unknown): unknown {
+  if (isTrap(e)) return crashed(e);
+  if (!loaded && e instanceof TypeError) return new EngineNotLoadedError(e);
+  return wrapEngineError(e);
+}
 const listeners = new Set<(e: EngineCrashedError) => void>();
 
 /** The crash that ended the engine, or null while it is sound. */
@@ -80,7 +95,7 @@ export function guarded<F extends (...args: never[]) => unknown>(fn: F): F {
     try {
       return (fn as unknown as (...a: unknown[]) => unknown).apply(this, args);
     } catch (e) {
-      throw isTrap(e) ? crashed(e) : e;
+      throw thrown(e);
     }
   } as unknown as F;
 }
@@ -91,7 +106,7 @@ export function guardedNew<T>(make: () => T): T {
   try {
     return make();
   } catch (e) {
-    throw isTrap(e) ? crashed(e) : e;
+    throw thrown(e);
   }
 }
 

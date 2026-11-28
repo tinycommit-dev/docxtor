@@ -7,11 +7,11 @@ import { fidelity, save, saveInSteps, savePlain, warmSaves } from "./engine-save
 import { addMedia, dispose, mediaDataUri, mediaUrl, releaseUnusedMedia } from "./engine-media.ts";
 export { loadEngine, type WasmSource } from "./engine-wasm.ts";
 export * from "./crypt.ts";
-export type { PerfMeter } from "./engine-meter.ts";
 import { openError, type OpenReport, type SniffedFormat } from "./open-types.ts";
 import type { AsianSettings, RRuby } from "./east-asian-types.ts";
 import { EngineCrashedError, engineCrash, guardedNew } from "./crash.ts";
-import type { FidelityReport, TabsInfo, GalleryDesign, GalleryLabels, ToaOptions, A11yIssue, InspectFinding, TextStats, AutoMarkEntry, BuildingBlock, DocPartControl, IndexOptions, NumberedItem, TocOptions, Fragment, BookmarkInfo, CitationInfo, CitationStyle, CitationStyleInfo, CompareBlock, DocProps, EmbeddedFont, EquationAt, FieldInfo, FieldInput, FontUse, FormatState, MPos, Op, OpResult, PageSetup, ProtectionInfo, RenderOut, RImage, RTableLook, Source, StyleInfo, TableDesign, XrefTargets } from "./types.ts";
+import { DocumentClosedError } from "./errors.ts";
+import type { FidelityReport, ParagraphChange, TabsInfo, GalleryDesign, GalleryLabels, ToaOptions, A11yIssue, InspectFinding, TextStats, AutoMarkEntry, BuildingBlock, DocPartControl, IndexOptions, NumberedItem, TocOptions, Fragment, BookmarkInfo, CitationInfo, CitationStyle, CitationStyleInfo, CompareBlock, DocProps, EmbeddedFont, EquationAt, FieldInfo, FieldInput, FontUse, FormatState, MPos, Op, OpResult, PageSetup, ProtectionInfo, RenderOut, RImage, RTableLook, Source, StyleInfo, TableDesign, XrefTargets } from "./types.ts";
 import type { TableDetails } from "./table-types.ts";
 import type { FindFormat, FindOptions, FindResult, GotoKind, GotoTarget } from "./find-types.ts";
 import type { OutlineEntry } from "./outline-types.ts";
@@ -58,7 +58,7 @@ const closedGuard: ProxyHandler<Engine> = {
     const crashed = engineCrash();
     if ((!closed && !crashed) || stillAllowedWhenClosed.has(key)) return Reflect.get(target, key, receiver);
     const fail = (): never => {
-      throw closed ? new Error(CLOSED) : crashed!;
+      throw closed ? new DocumentClosedError() : crashed!;
     };
     let proto: object | null = Engine.prototype;
     while (proto) {
@@ -75,27 +75,37 @@ const closedGuard: ProxyHandler<Engine> = {
   },
 };
 
-const CLOSED = "This document was closed.";
-
 export class Engine {
-  /** The object URL made for each picture part, and the part's generation (`raw.mediaGen`) it was made for: a part name is reused after undo, so a URL is only good while the generation matches. */
+  /**
+   * The object URL made for each picture part, and the part's generation (`raw.mediaGen`) it was made for: a part name is reused after undo, so a URL is only good while the generation matches.
+   * @internal
+   */
   mediaUrls = new Map<string, { url: string; gen: number }>();
-  /** How many object URLs may be alive before the ones for deleted pictures are let go (see `releaseUnusedMedia`). */
+  /** How many object URLs may be alive before the ones for deleted pictures are let go (see `releaseUnusedMedia`). @internal */
   sweepAt = 16;
+  /** @internal */
   sweepQueued = false;
+  /** @internal */
   disposed = false;
-  /** Media parts the engine could not convert for display (with the generation that failed), so a failed conversion runs once, not on every render. */
+  /** Media parts the engine could not convert for display (with the generation that failed), so a failed conversion runs once, not on every render. @internal */
   mediaFailed = new Map<string, number>();
-  /** The password and keys of a protected document. Kept in memory only; never part of the document. */
+  /** The password and keys of a protected document. Kept in memory only; never part of the document. @internal */
   crypt: DocxtorCrypt | null = null;
+  /** @internal */
   pw: string | null = null;
+  /** @internal */
   opened: Uint8Array | null = null;
 
-  /** The underlying WASM document, for calls this wrapper doesn't cover. */
+  /**
+   * The underlying WebAssembly document, with every function the engine has. Not part of the public API: its names and
+   * argument shapes (JSON strings, mostly) change with the engine. Everything the packages need from it has a method on `Engine`.
+   * @internal
+   */
   raw: DocxtorDoc;
+  /** The name the document was opened or made with (what a host shows and saves it as). */
   fileName: string;
 
-  constructor(raw: DocxtorDoc, fileName: string) {
+  private constructor(raw: DocxtorDoc, fileName: string) {
     const g = globalThis as { __DOCXTOR_CHECKS__?: unknown; __DOCXTOR_PERF__?: PerfMeter };
     const checked = g.__DOCXTOR_CHECKS__ === true ? watched(raw) : raw;
     this.raw = g.__DOCXTOR_PERF__ ? metered(checked, g.__DOCXTOR_PERF__) : checked;
@@ -110,6 +120,7 @@ export class Engine {
    */
   static defaultDesign: DesignSnapshot | null = null;
 
+  /** A new document with Word's default styles (or `Engine.defaultDesign`, when one is set). */
   static blank(name = "Untitled document.docx"): Engine {
     if (Engine.defaultDesign) {
       try {
@@ -271,6 +282,7 @@ export class Engine {
   renderChanged(): RenderOut {
     return JSON.parse(pieces((p) => this.raw.renderChanged(p)));
   }
+  /** The page setup of the document: page size, margins and orientation. */
   pageSetup(): PageSetup {
     return JSON.parse(this.raw.pageSetup());
   }
@@ -514,6 +526,7 @@ export class Engine {
   setAccess(access: "edit" | "view") {
     this.raw.setAccess(access);
   }
+  /** Whether the document can be edited ("edit") or only read ("view"); see `setAccess`. */
   access(): "edit" | "view" {
     return this.raw.access() as "edit" | "view";
   }
@@ -558,6 +571,7 @@ export class Engine {
   inspect(): InspectFinding[] {
     return JSON.parse(this.raw.inspect());
   }
+  /** The paragraph, character and table styles the document defines. */
   styles(): StyleInfo[] {
     return JSON.parse(this.raw.styles());
   }
@@ -687,6 +701,11 @@ export class Engine {
       out.free();
     }
   }
+  /**
+   * Apply one op or a batch of ops (the edit language of docs/ai/index.md). A batch is one undo step, and `merge` joins it to the
+   * step before when the two are the same kind of typing. Throws an `EngineError` (the document is as it was) for an op the engine
+   * refuses: `read_only` while the access is "view", `not_found` for a block that is not there, `invalid_input` for the rest.
+   */
   apply(ops: Op | Op[], merge = false): OpResult[] {
     return JSON.parse(this.raw.apply(JSON.stringify(ops), merge));
   }
@@ -701,6 +720,7 @@ export class Engine {
   chartAt(p: MPos): ChartModel | null {
     return JSON.parse(this.raw.chartAt(p.p, p.o));
   }
+  /** The formatting of the text at a position (null when there is no such paragraph). */
   formatAt(p: MPos): FormatState | null {
     return JSON.parse(this.raw.formatAt(p.p, p.o));
   }
@@ -717,6 +737,7 @@ export class Engine {
   themeColors(): [string, string][] {
     return JSON.parse(this.raw.themeColors());
   }
+  /** The shape or text box at a position, null when there is none. */
   shapeAt(p: MPos): RShape | null {
     return JSON.parse(this.raw.shapeAt(p.p, p.o));
   }
@@ -740,6 +761,7 @@ export class Engine {
   objects(): ObjectInfo[] {
     return JSON.parse(this.raw.objects());
   }
+  /** The plain text between two positions. */
   textRange(a: MPos, b: MPos): string {
     return this.raw.textRange(a.p, a.o, b.p, b.o);
   }
@@ -771,9 +793,11 @@ export class Engine {
   rangeMarkdown(a: MPos, b: MPos): string | null {
     return this.raw.rangeMarkdown(a.p, a.o, b.p, b.o) ?? null;
   }
+  /** Take back the last edit; false when there is nothing to undo. */
   undo(): boolean {
     return this.raw.undo();
   }
+  /** Bring back the edit that `undo()` took back; false when there is nothing to redo. */
   redo(): boolean {
     return this.raw.redo();
   }
@@ -795,6 +819,79 @@ export class Engine {
   /** A .docx holding only the text between two positions of the body (styles, headers and page setup kept), for printing a selection. This document is not touched. */
   selectionCopy(a: MPos, b: MPos): Uint8Array {
     return this.raw.selectionCopy(a.p, a.o, b.p, b.o);
+  }
+  /** Whether `undo()` has a step to take back. */
+  canUndo(): boolean {
+    return this.raw.canUndo();
+  }
+  /** Whether `redo()` has a step to bring back. */
+  canRedo(): boolean {
+    return this.raw.canRedo();
+  }
+  /**
+   * How much memory the undo steps may take together, in bytes (the default is 128 MB). Older steps go when it is passed,
+   * except the ones kept by `pinCheckpoint`.
+   */
+  setUndoBudget(bytes: number): void {
+    this.raw.setUndoBudget(bytes);
+  }
+  /**
+   * A mark in the undo history, taken now. Pass it to `diffSince` to see what changed after it, to `revertTo` to go back
+   * to it, and to `pinCheckpoint` to keep the steps after it.
+   */
+  checkpoint(): number {
+    return this.raw.checkpoint();
+  }
+  /** Keep the undo steps after `checkpoint` whatever the memory budget says, until `unpinCheckpoint`. */
+  pinCheckpoint(checkpoint: number): void {
+    this.raw.pinCheckpoint(checkpoint);
+  }
+  /** Let the steps kept by `pinCheckpoint` go back under the memory budget. */
+  unpinCheckpoint(checkpoint: number): void {
+    this.raw.unpinCheckpoint(checkpoint);
+  }
+  /** Undo everything since `checkpoint`; false when the history no longer reaches it. */
+  revertTo(checkpoint: number): boolean {
+    return this.raw.revertTo(checkpoint);
+  }
+  /**
+   * The paragraphs whose text changed since `checkpoint`, as `[paragraphId, textBefore, textAfter]`: `textBefore` is null for
+   * a paragraph that was added and `textAfter` is null for one that was deleted. Empty when the history no longer reaches it.
+   */
+  diffSince(checkpoint: number): ParagraphChange[] {
+    return JSON.parse(this.raw.diffSince(checkpoint));
+  }
+  /** Words in the main text, counted the way the status bar counts them. Cheaper than `counts()`, which also counts the notes and text boxes. */
+  wordCount(): number {
+    return this.raw.wordCount();
+  }
+  /**
+   * Run one of the AI tools (`toolDefinitions()` lists them, docs/ai/index.md describes them) and return what it answers as text.
+   * `input` is the tool's arguments, an object that is sent as JSON. An edit through a tool is an op like any other: it is one undo step
+   * and is refused (with an error saying the document is read-only) while the access is "view". A tool that fails throws a plain message.
+   */
+  runTool(name: string, input: unknown = {}): string {
+    return this.raw.callTool(name, JSON.stringify(input));
+  }
+  /** The document as DocScript, the compact text a model reads (docs/ai/index.md): at most `limit` blocks. */
+  docscript(limit: number): string {
+    return this.raw.docscript(limit);
+  }
+  /** The first `limit` blocks as DocScript, without rendering the rest: cheap in a long document. */
+  docscriptHead(limit: number): string {
+    return this.raw.docscriptHead(limit);
+  }
+  /** A few lines about the document for a model: its size, headings, styles and what it holds. */
+  summary(): string {
+    return this.raw.summary();
+  }
+  /** The headings as an indented text outline, for a model (`outlineBlocks()` gives the same as data). */
+  outlineText(): string {
+    return this.raw.outline();
+  }
+  /** The text between `a` and `b` with the formatting and structure around it, written for a model to read (the AI assistant's selection). */
+  selectionContext(a: MPos, b: MPos): string {
+    return this.raw.selectionContext(a.p, a.o, b.p, b.o);
   }
   /**
    * What the next `save()` records besides the time: who is saving (`cp:lastModifiedBy`) and how many pages and lines
@@ -821,7 +918,7 @@ export class Engine {
    * comparison is of the plain package.
    */
   async fidelity(original: Uint8Array): Promise<FidelityReport> { return fidelity(this, original); }
-  /** How many bytes of the document's parts were to be compressed the last time they were gathered for a save (0: not yet; see `toDeflate`). */
+  /** How many bytes of the document's parts were to be compressed the last time they were gathered for a save (0: not yet; see `toDeflate`). @internal */
   packedBytes = 0;
   /**
    * Start the worker that compresses saves, so the next save does not wait for it to load: only for a document whose parts are big enough to
@@ -896,5 +993,6 @@ export class Engine {
   /** A `data:` address for a picture shown from an object URL made by `mediaUrl` (for HTML that leaves the page); null for any other address. */
   mediaDataUri(url: string): string | null { return mediaDataUri(this, url); }
 
+  /** Close the document and free its memory. Every later call on it throws a `DocumentClosedError`; closing twice is fine. */
   dispose() { return dispose(this); }
 }
