@@ -92,6 +92,8 @@ export function apiReports({ check = false } = {}) {
       messageCallback: (m) => {
         // Report only what is wrong; the extractor's own progress lines are noise here.
         if (m.logLevel === "none" || m.logLevel === "verbose" || m.logLevel === "info") m.handled = true;
+        // "copy the file from build/api-temp": the message below says what to run instead.
+        if (m.messageId === "console-api-report-not-copied") m.handled = true;
       },
     });
     const file = join(REPORTS, `${name}.api.md`);
