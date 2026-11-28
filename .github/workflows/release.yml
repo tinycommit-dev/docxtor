@@ -1,7 +1,8 @@
 name: Release
 
 # A pushed tag v<version> (the version in the root package.json: docs/deploy.md, "Cutting a release") runs the gates, builds everything,
-# tests the Docker image and the Cloudflare preview, then publishes: the GitHub release, the image on ghcr.io and the hosted app.
+# tests the Docker image, the Cloudflare preview and the npm packages, then publishes: the GitHub release, the image on ghcr.io, the hosted
+# app and the npm packages.
 # "Run workflow" with dry_run on (the default) builds and tests all of it and uploads nothing. With site_only on (and dry_run off) it puts the
 # current branch on the hosted app alone: the web build, the tested preview, then production; no release, no image, no programs. It does not
 # run the gates again: it waits for CI on the same commit and goes on only when that passed.
@@ -420,6 +421,88 @@ jobs:
           flags=()
           if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
           gh release create "$TAG" release/* --verify-tag --title "Docxtor $VERSION" --notes-file release-draft/release-notes.md "${flags[@]}"
+
+  # The npm packages (@docxtor/core, @docxtor/extensions, @docxtor/editor): built with the shipped engine and packed, their public API
+  # compared with api/*.api.md, and the tarballs installed and used in Node, TypeScript, Vite, webpack, esbuild and Next (as CI's
+  # `packages` job does). The tarballs it tested are the ones the `npm` job publishes.
+  packages:
+    if: ${{ !inputs.site_only }}
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust (the version rust-toolchain.toml names)
+        run: |
+          rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install wasm-pack 0.15.0
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: wasm-pack@0.15.0
+      - run: npm ci
+      - name: Build the packages (the shipped engine, about 4 minutes) and pack them
+        run: npm run pack:packages -- --build-engine
+      - name: "The public API matches api/*.api.md"
+        run: npm run api:check
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Install the tarballs into throwaway apps and use them
+        run: npm run test:packages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: build/npm/*.tgz
+          if-no-files-found: error
+          retention-days: 30
+
+  # Once the GitHub release is out: the tested tarballs go to npm with npm's trusted publishing (GitHub's OIDC identity instead of a
+  # token, and a provenance statement on each package). The engine first, then extensions, then the editor that needs both. A version
+  # already on npm is skipped, so a re-run finishes what a failed one left. A package's first version cannot be published this way
+  # (npm needs the package to exist before it trusts a workflow): docs/deploy.md, "Once: npm".
+  npm:
+    if: ${{ !inputs.dry_run && !inputs.site_only }}
+    needs: [version, packages, release]
+    runs-on: ubuntu-24.04
+    environment: npm # in the repository's settings, "Required reviewers" on this environment make the publish wait for a person (optional)
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: build/npm
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: npm 11.5.1 or later (trusted publishing)
+        run: npm install -g npm@11.20.0
+      - name: Publish
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          tag=latest
+          if [ "$PRERELEASE" = true ]; then tag=next; fi
+          for name in core extensions editor; do
+            pkg="@docxtor/$name"
+            if npm view "$pkg@$VERSION" version >/dev/null 2>&1; then
+              echo "$pkg@$VERSION is already on npm"
+              continue
+            fi
+            npm publish "build/npm/docxtor-$name-$VERSION.tgz" --access public --provenance --tag "$tag"
+          done
 
   # Everything has passed and the release is out: the hosted app goes live and the image gets `latest` (not for a pre-release).
   production:

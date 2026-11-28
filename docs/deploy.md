@@ -13,19 +13,18 @@ A release is a version tag (`v0.1.0`) on GitHub. The release workflow (`.github/
   - `docxtor-<version>-<target>` and `docxtor-mcp-<version>-<target>`, the command-line tool and the MCP server, for macOS (Apple silicon `aarch64-apple-darwin`, Intel `x86_64-apple-darwin`), Linux (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`: static programs that run on any distribution) and Windows (`x86_64-pc-windows-msvc`, a .zip). Each archive has its program, the licences and the Rust crates' notices for that program, and a README line;
   - `docxtor-web-<version>.tar.gz`, the web app for self-hosting (below);
   - the CHANGELOG section for that version as the release notes;
-- the Docker image `ghcr.io/tinycommit-dev/docxtor-web`, tagged with the version and `latest`, for amd64 and arm64.
-
-No npm packages are published yet; they come with a later release.
+- the Docker image `ghcr.io/tinycommit-dev/docxtor-web`, tagged with the version and `latest`, for amd64 and arm64;
+- the npm packages `@docxtor/core`, `@docxtor/extensions` and `@docxtor/editor`, with a provenance statement that ties each one to the workflow run that built it (a pre-release goes under the `next` tag, not `latest`).
 
 One build: the hosted app, the archive and the image are made by the same function (`scripts/build-web.mjs`: the engine as `npm run wasm:ship` builds it, 12.6 MB raw, 4.1 MB gzipped, 2.7 MB brotli, then `npm run build`). The image builds inside its own build stage with that function, so it is the same build, not the same bytes (the service worker's version stamp carries the build time).
 
 ## Cutting a release
 
-1. Bump the version in `package.json` (the one place), and in `Cargo.toml` (`[workspace.package]`) and `web/package.json`, which must say the same: `npm test` fails when the three differ. Run `cargo update --workspace` so `Cargo.lock` follows, and `npm install --package-lock-only` for `package-lock.json`.
+1. Bump the version in `package.json` (the one place), and in `Cargo.toml` (`[workspace.package]`), `web/package.json` and the three packages' `packages/*/package.json`, which must say the same: `npm test` fails when they differ. Run `cargo update --workspace` so `Cargo.lock` follows, and `npm install --package-lock-only` for `package-lock.json`.
 2. In `CHANGELOG.md`, rename what is under `## [Unreleased]` to `## [<version>] - <date>` (a new empty `Unreleased` above it). That section is the release notes: the workflow stops when it is missing or empty.
 3. Commit, push, and wait for CI on `main` to pass.
 4. Tag it and push the tag (the block below).
-5. Watch the workflow. The order: the gates (all of `ci.yml`), then the builds, the image (pushed, run read-only, tested with the production test and scanned), the Cloudflare preview (tested the same way), the GitHub release, and only then the live site and the image's `latest` tag. A failed step stops what comes after it; nothing is rolled back, so re-run the failed job (or delete the release and tag and start again).
+5. Watch the workflow. The order: the gates (all of `ci.yml`), then the builds, the image (pushed, run read-only, tested with the production test and scanned), the npm packages (packed, their API compared with `api/`, installed and used in throwaway apps), the Cloudflare preview (tested the same way), the GitHub release, and only then the live site, the image's `latest` tag and the npm publish. A version already on npm is skipped, so re-running the publish finishes what a failed run left. A failed step stops what comes after it; nothing is rolled back, so re-run the failed job (or delete the release and tag and start again).
 
 *Sketch, not run by a test: pushes a tag, which starts a release.*
 ```bash
@@ -53,6 +52,26 @@ On Cloudflare (a free account):
 2. The custom domain: the project's Custom domains, add `docxtor.tinycommit.dev`. If `tinycommit.dev` is on Cloudflare's DNS, it adds the record itself; otherwise add the CNAME to `docxtor.pages.dev` where the DNS lives.
 3. The API token (My Profile, API Tokens, Create Token, custom): permission Account, Cloudflare Pages, Edit, on that account only. The account id is on the account's home page. These two are the two secrets above.
 4. Preview deployments of other branches are on by default; the workflow deploys the release to a branch named `release-<version>` first, and the production test must pass there before the live deploy.
+
+## Once: npm
+
+The packages publish from the release workflow with npm's trusted publishing: npm trusts the workflow's GitHub identity, so there is no npm token in the repository. npm only lets a workflow publish a package that already exists, so each package's first version goes up by hand, once:
+
+1. An npm account that owns the `@docxtor` scope (an organisation, or the user of that name), with two-factor authentication on.
+2. The tarballs CI built and tested: the `npm-packages` artifact of a `ci.yml` run on `main` (the run's page, Artifacts), for the version in `package.json`. Publishing CI's tarballs rather than packing on a laptop keeps the published files the ones the tests installed.
+3. `npm login`, then, from the folder the artifact unzipped into, the engine first:
+
+*Sketch, not run by a test: publishes to npm.*
+```bash
+npm publish docxtor-core-0.1.0.tgz --access public
+npm publish docxtor-extensions-0.1.0.tgz --access public
+npm publish docxtor-editor-0.1.0.tgz --access public
+```
+
+4. For each of the three packages on npmjs.com (Settings, Trusted publishing, GitHub Actions): organisation `tinycommit-dev`, repository `docxtor`, workflow `release.yml`, environment `npm`. npm drops a trusted publisher that publishes nothing within two days of being added, so do this close to the next release (or add it again).
+5. Then, in each package's settings, Publishing access: "Require two-factor authentication and disallow tokens", so only the workflow (and a person with two-factor authentication) can publish.
+
+After that a tag publishes the new version of all three. Optional: required reviewers on the `npm` environment (GitHub, Settings, Environments) make the publish wait for a person's click.
 
 ## Deploying by hand
 
