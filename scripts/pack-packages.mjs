@@ -1,6 +1,7 @@
 // The three npm packages as they would be published: build/npm/<core|extensions|editor>/ (the staged folder) and build/npm/*.tgz.
 //   npm run pack:packages                   build the packages from the sources and pack them; refuses when the engine in packages/core/wasm
 //                                           is not the shipped build (npm run wasm:ship), or the spelling checker is missing or out of date
+//   npm run pack:packages -- --stage-only   build and stage the folders but pack no tarballs and leave build/npm/*.tgz alone (npm run api uses it)
 //   npm run pack:packages -- --build-engine build whatever of the engine and the spelling checker is missing or stale first (about 4 minutes)
 //
 // The repository keeps consuming the packages as source (their package.json exports ./src/index.ts), so the published form is made here:
@@ -225,7 +226,7 @@ function stage(name) {
 const mb = (n) => (n / 1e6).toFixed(2) + " MB";
 
 /** Builds, stages and packs the three packages. Returns [{ name, dir, tgz, packed, unpacked, files }]. */
-export function packPackages({ buildEngine = false, say = console.log } = {}) {
+export function packPackages({ buildEngine = false, stageOnly = false, say = console.log } = {}) {
   const why = engineStale();
   if (why) {
     if (!buildEngine) throw new Error(`The engine in packages/core/wasm is not the shipped build: ${why}.\nRun npm run pack:packages -- --build-engine (about 4 minutes).`);
@@ -238,13 +239,17 @@ export function packPackages({ buildEngine = false, say = console.log } = {}) {
     if (!buildEngine) throw new Error(`The spelling checker is not built: ${spell}. Run npm run wasm -w @docxtor/editor (or --build-engine).`);
     execFileSync("npm", ["run", "wasm", "-w", "@docxtor/editor"], { cwd: root, stdio: "inherit", timeout: 600_000 });
   }
-  rmSync(OUT, { recursive: true, force: true });
+  if (!stageOnly) rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
   const results = [];
   for (const name of PACKAGES) {
     say(`\n== @docxtor/${name}`);
     build(name);
     const dir = stage(name);
+    if (stageOnly) {
+      results.push({ name, dir });
+      continue;
+    }
     const json = JSON.parse(execFileSync("npm", ["pack", "--json", "--pack-destination", OUT], { cwd: dir, encoding: "utf8", timeout: 300_000 }));
     const [info] = json;
     assertTarball(name, info.files);
@@ -257,7 +262,7 @@ export function packPackages({ buildEngine = false, say = console.log } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    packPackages({ buildEngine: process.argv.includes("--build-engine") });
+    packPackages({ buildEngine: process.argv.includes("--build-engine"), stageOnly: process.argv.includes("--stage-only") });
   } catch (e) {
     console.error(e.message ?? e);
     process.exit(1);

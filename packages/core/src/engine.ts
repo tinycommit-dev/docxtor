@@ -120,6 +120,7 @@ export class Engine {
    */
   static defaultDesign: DesignSnapshot | null = null;
 
+  /** A new document with Word's default styles (or `Engine.defaultDesign`, when one is set). */
   static blank(name = "Untitled document.docx"): Engine {
     if (Engine.defaultDesign) {
       try {
@@ -281,6 +282,7 @@ export class Engine {
   renderChanged(): RenderOut {
     return JSON.parse(pieces((p) => this.raw.renderChanged(p)));
   }
+  /** The page setup of the document: page size, margins and orientation. */
   pageSetup(): PageSetup {
     return JSON.parse(this.raw.pageSetup());
   }
@@ -524,6 +526,7 @@ export class Engine {
   setAccess(access: "edit" | "view") {
     this.raw.setAccess(access);
   }
+  /** Whether the document can be edited ("edit") or only read ("view"); see `setAccess`. */
   access(): "edit" | "view" {
     return this.raw.access() as "edit" | "view";
   }
@@ -568,6 +571,7 @@ export class Engine {
   inspect(): InspectFinding[] {
     return JSON.parse(this.raw.inspect());
   }
+  /** The paragraph, character and table styles the document defines. */
   styles(): StyleInfo[] {
     return JSON.parse(this.raw.styles());
   }
@@ -697,6 +701,11 @@ export class Engine {
       out.free();
     }
   }
+  /**
+   * Apply one op or a batch of ops (the edit language of docs/ai/index.md). A batch is one undo step, and `merge` joins it to the
+   * step before when the two are the same kind of typing. Throws an `EngineError` (the document is as it was) for an op the engine
+   * refuses: `read_only` while the access is "view", `not_found` for a block that is not there, `invalid_input` for the rest.
+   */
   apply(ops: Op | Op[], merge = false): OpResult[] {
     return JSON.parse(this.raw.apply(JSON.stringify(ops), merge));
   }
@@ -711,6 +720,7 @@ export class Engine {
   chartAt(p: MPos): ChartModel | null {
     return JSON.parse(this.raw.chartAt(p.p, p.o));
   }
+  /** The formatting of the text at a position (null when there is no such paragraph). */
   formatAt(p: MPos): FormatState | null {
     return JSON.parse(this.raw.formatAt(p.p, p.o));
   }
@@ -727,6 +737,7 @@ export class Engine {
   themeColors(): [string, string][] {
     return JSON.parse(this.raw.themeColors());
   }
+  /** The shape or text box at a position, null when there is none. */
   shapeAt(p: MPos): RShape | null {
     return JSON.parse(this.raw.shapeAt(p.p, p.o));
   }
@@ -750,6 +761,7 @@ export class Engine {
   objects(): ObjectInfo[] {
     return JSON.parse(this.raw.objects());
   }
+  /** The plain text between two positions. */
   textRange(a: MPos, b: MPos): string {
     return this.raw.textRange(a.p, a.o, b.p, b.o);
   }
@@ -781,9 +793,11 @@ export class Engine {
   rangeMarkdown(a: MPos, b: MPos): string | null {
     return this.raw.rangeMarkdown(a.p, a.o, b.p, b.o) ?? null;
   }
+  /** Take back the last edit; false when there is nothing to undo. */
   undo(): boolean {
     return this.raw.undo();
   }
+  /** Bring back the edit that `undo()` took back; false when there is nothing to redo. */
   redo(): boolean {
     return this.raw.redo();
   }
@@ -979,5 +993,6 @@ export class Engine {
   /** A `data:` address for a picture shown from an object URL made by `mediaUrl` (for HTML that leaves the page); null for any other address. */
   mediaDataUri(url: string): string | null { return mediaDataUri(this, url); }
 
+  /** Close the document and free its memory. Every later call on it throws a `DocumentClosedError`; closing twice is fine. */
   dispose() { return dispose(this); }
 }

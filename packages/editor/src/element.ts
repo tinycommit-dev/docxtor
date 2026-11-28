@@ -15,7 +15,8 @@ import type { Theme } from "./ui/dom";
 
 // Where there is no DOM (a server rendering a page, Node), importing this module must still work: the element class then has an empty base
 // and is not registered.
-const ElementBase = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
+/** `HTMLElement` where there is a DOM and an empty class where there is none (Node), so importing the package never fails there. */
+export const ElementBase = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
 export class DocxtorEditorElement extends ElementBase {
   static observedAttributes = ["src", "theme", "icon-pack", "readonly"];

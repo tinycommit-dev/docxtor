@@ -228,7 +228,7 @@ export class DocxtorEditor {
   private hostRelease: (() => void) | null = null;
   /** The view each pane is in. */
   private viewStates = new Map<Editor, ViewState>();
-  /** Two panes of the same document, one above the other (View, Split). */
+  /** Two panes of the same document, one above the other (View, Split). @internal */
   readonly split: SplitWindow;
   private compactOn = false;
 
@@ -1016,7 +1016,7 @@ export class DocxtorEditor {
   // -- events ------------------------------------------------------------------
 
   /** Subscribe to an event; returns the unsubscribe function. */
-  on<K extends keyof DocxtorEditorEvents>(event: K, fn: Listener<DocxtorEditorEvents[K]>): () => void {
+  on<K extends keyof DocxtorEditorEvents>(event: K, fn: (value: DocxtorEditorEvents[K]) => void): () => void {
     let set = this.listeners.get(event);
     if (!set) this.listeners.set(event, (set = new Set()));
     set.add(fn as Listener<never>);

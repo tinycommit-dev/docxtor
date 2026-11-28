@@ -143,8 +143,8 @@ jobs:
       - name: Licence notices are current and every shipped dependency has an allowed licence
         run: npm run check:notices
 
-  # The three npm packages as they would be published (scripts/pack-packages.mjs): built with the shipped engine, packed, and then installed from
-  # the tarballs into throwaway apps (scripts/pack-test.mjs): Node, TypeScript, Vite, webpack, esbuild and Next, with publint and
+  # The three npm packages as they would be published (scripts/pack-packages.mjs): built with the shipped engine, packed, their public API
+  # compared with the reports in api/ (scripts/api-report.mjs), and then installed from the tarballs into throwaway apps (scripts/pack-test.mjs): Node, TypeScript, Vite, webpack, esbuild and Next, with publint and
   # arethetypeswrong. The tarballs are kept as an artifact.
   packages:
     runs-on: ubuntu-latest
@@ -167,6 +167,8 @@ jobs:
       - run: npm ci
       - name: Build the packages (the shipped engine, about 4 minutes) and pack them
         run: npm run pack:packages -- --build-engine
+      - name: The public API still matches api/*.api.md (a change on purpose: npm run api, and review the diff)
+        run: npm run api:check
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Install the tarballs into throwaway apps and use them

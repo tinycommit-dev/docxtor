@@ -59,6 +59,8 @@ The engine's integration tests are one program (`crates/docxtor-core/tests/all/`
 
 `cargo test`, `cargo clippy --all-targets -- -D warnings`, `npm run build`, `npm test`, and the browser tests that touch what you changed (CI runs the whole suite).
 
+A change to the public API of `@docxtor/core`, `@docxtor/extensions` or `@docxtor/editor` (anything a published package exports: a name, a signature, a class member, a type) updates `api/*.api.md` with `npm run api`, and the diff of those files is part of the review. `npm run api:check` fails when they differ from the packages, and CI runs it. A member that is not meant for users is marked `/** @internal */` and does not appear in the published types.
+
 ## Where help counts most
 
 1. Documents that don't round-trip. Run `cargo run -p docxtor-cli -- corpus path/to/folder`, and if a file scores below 100% or won't open, open an issue with the file (remove anything private first) or add it to `fixtures/` in a PR.

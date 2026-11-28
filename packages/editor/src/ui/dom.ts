@@ -1,8 +1,10 @@
 // Tiny DOM helpers (no framework: the editing surface needs full control of the DOM).
 import { t, textDirection } from "@docxtor/extensions";
 
-type Attrs = Record<string, string | number | boolean | EventListener | undefined | null>;
-type Child = Node | string | null | undefined | false;
+/** The attributes `h` sets: strings, numbers and booleans become attributes, functions become event listeners, null and undefined are skipped. */
+export type Attrs = Record<string, string | number | boolean | EventListener | undefined | null>;
+/** What `h` takes as a child: a node or a string; null, undefined and false are skipped. */
+export type Child = Node | string | null | undefined | false;
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
