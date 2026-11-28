@@ -15,6 +15,9 @@ export function versions() {
   return {
     "package.json": JSON.parse(read("package.json")).version,
     "web/package.json": JSON.parse(read("web/package.json")).version,
+    "packages/core/package.json": JSON.parse(read("packages/core/package.json")).version,
+    "packages/extensions/package.json": JSON.parse(read("packages/extensions/package.json")).version,
+    "packages/editor/package.json": JSON.parse(read("packages/editor/package.json")).version,
     "Cargo.toml [workspace.package]": cargo,
   };
 }

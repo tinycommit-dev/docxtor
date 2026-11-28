@@ -48,7 +48,7 @@ test("the tag must be v plus the version", () => {
   assert.throws(() => checkTag("v1.2.4", "1.2.3"), /must be v1\.2\.3/);
 });
 
-test("the repository's versions agree (package.json, web/package.json, Cargo.toml)", () => {
+test("the repository's versions agree (package.json, web/package.json, the three npm packages, Cargo.toml)", () => {
   const all = versions();
   assert.equal(new Set(Object.values(all)).size, 1, JSON.stringify(all));
   assert.equal(releaseVersion(), all["package.json"]);
