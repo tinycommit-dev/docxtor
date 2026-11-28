@@ -143,3 +143,12 @@ fn commands_that_compare_with_the_original_do_not_panic_on_a_damaged_file() {
         assert_ne!(o.status.code(), Some(101), "{args:?}: {err}");
     }
 }
+
+#[test]
+fn version_prints_the_version() {
+    for flag in ["--version", "-V"] {
+        let out = docxtor(&[flag]);
+        assert!(out.status.success());
+        assert_eq!(text(&out).trim(), format!("docxtor {}", env!("CARGO_PKG_VERSION")));
+    }
+}

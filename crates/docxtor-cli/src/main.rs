@@ -48,6 +48,8 @@ USAGE:
                                                     Mail merge: the template (with merge fields) and a list of recipients become a new
                                                     document with a section for each record (without -o, merged.docx next to the template)
 
+`docxtor --version` prints the version.
+
 Without -o, edits are written back to the input file.
 
 Password-protected documents: every command that opens a document takes --password <pw> (or the DOCXTOR_PASSWORD
@@ -608,6 +610,7 @@ fn run(args: &[String]) -> Result<(), String> {
             save(&mut doc, &out)?;
             println!("created {out}");
         }
+        "--version" | "-V" | "version" => println!("docxtor {}", env!("CARGO_PKG_VERSION")),
         _ => println!("{HELP}"),
     }
     Ok(())
