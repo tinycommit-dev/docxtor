@@ -4,6 +4,8 @@ You can run Docxtor inside your own product in three ways: as an HTML element, a
 
 Install the editor from npm. It brings the engine (`@docxtor/core`) and the extension API (`@docxtor/extensions`) with it and re-exports both:
 
+*Sketch, not run by a test: it downloads from npm. `npm run test:packages` installs the same packages from their tarballs.*
+
 ```sh
 npm install @docxtor/editor
 ```
