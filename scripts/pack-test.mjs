@@ -267,13 +267,13 @@ import { Engine, loadEngine, toolDefinitions } from "@docxtor/core";
 await loadEngine(await readFile(fileURLToPath(import.meta.resolve("@docxtor/core/wasm/docxtor_bg.wasm"))));
 const bytes = new Uint8Array(await readFile("data/simple.docx"));
 const doc = Engine.open(bytes, "simple.docx");
-const before = doc.raw.docscript(40);
+const before = doc.docscript(40);
 const word = /[A-Z][a-z]{4,}/.exec(before)?.[0];
 assert.ok(word, "no word to replace in " + before);
 const [r] = doc.apply({ op: "replace_text", find: word, replace: "Packaged", all: true });
 assert.ok(r.count >= 1);
 const again = Engine.open(doc.save(), "simple.docx");
-assert.match(again.raw.docscript(40), /Packaged/);
+assert.match(again.docscript(40), /Packaged/);
 assert.ok(toolDefinitions().length > 0);
 doc.dispose(); again.dispose();
 // Importing the packages where there is no DOM must not throw (a server renders the page).

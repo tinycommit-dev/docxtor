@@ -8,6 +8,7 @@
 // or, with no JavaScript framework at all: <docxtor-editor src="/report.docx"></docxtor-editor>
 export { docxFrom, DocxtorEditor, type ExportedFile, type DocxtorEditorEvents, type DocxtorEditorOptions, type ThemeOption } from "./docxtor-editor";
 export { DocxtorEditorElement } from "./element";
+export { EditorError, type EditorErrorCode } from "./errors";
 export { DEFAULT_FONTS_URL, ensureFonts, fontStatus } from "./fonts";
 export { Editor, type EditorHooks, type EquationAtCaret, type StoryEdit, type ListKind } from "./editor/editor";
 export { mathNode } from "./editor/math";

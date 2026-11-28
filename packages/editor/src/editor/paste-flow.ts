@@ -79,7 +79,7 @@ export class PasteFlow {
       if (warning) toast(warning, 5000);
       const rich = !!fragment || conv.clip.types.some((x) => x === "text/html" || x === "text/rtf");
       const end = ed.range()?.[0];
-      if (rich && end && !ed.multi) this.show({ conv, choice, range, end, depth: ed.engine.raw.checkpoint() });
+      if (rich && end && !ed.multi) this.show({ conv, choice, range, end, depth: ed.engine.checkpoint() });
       else this.hide();
     } finally {
       this.busy = false;
@@ -105,7 +105,7 @@ export class PasteFlow {
     const l = this.last;
     const ed = this.ed;
     this.hideMenu();
-    if (!l || !ed.engine || ed.engine.raw.checkpoint() !== l.depth) return this.hide();
+    if (!l || !ed.engine || ed.engine.checkpoint() !== l.depth) return this.hide();
     this.busy = true;
     try {
       ed.undo();

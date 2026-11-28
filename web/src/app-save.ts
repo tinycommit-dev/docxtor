@@ -144,7 +144,7 @@ export async function keepRecoveryCopy(app: App) {
   try {
     const engine = app.engine;
     const { bytes } = await engine.saveInSteps(yieldToInput);
-    await keepCopy({ key, name: app.fileName(), place: app.where, bytes, words: engine.raw.wordCount(), at: Date.now() });
+    await keepCopy({ key, name: app.fileName(), place: app.where, bytes, words: engine.wordCount(), at: Date.now() });
   } catch {
     /* a copy that can't be kept is no reason to interrupt */
   }
@@ -156,7 +156,7 @@ export async function checkpoint(app: App, kind: VersionKind, label: string, for
   if (!key || !app.engine) return;
   const engine = app.engine;
   const data = bytes ?? (await engine.saveInSteps(yieldToInput)).bytes;
-  const v = await addVersion({ doc: key, at: Date.now(), kind, label, by: kind === "ai" ? (model ?? "AI") : "You", words: engine.raw.wordCount() }, data, force, engine.hasPassword ? engine.savePlain() : undefined);
+  const v = await addVersion({ doc: key, at: Date.now(), kind, label, by: kind === "ai" ? (model ?? "AI") : "You", words: engine.wordCount() }, data, force, engine.hasPassword ? engine.savePlain() : undefined);
   if (v || kind !== "open") {
     app.lastVersionAt = Date.now();
     app.dirtySinceVersion = false;

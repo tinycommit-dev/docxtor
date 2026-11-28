@@ -1,36 +1,63 @@
 // The WebAssembly binding: loading it once, and every loose function of it behind the crash guard (see crash.ts).
 import init, { DocxtorCrypt, DocxtorDoc, packageKind as rawPackageKind, packageAsTemplate as rawPackageAsTemplate, packageAsDocument as rawPackageAsDocument, labelProducts as rawLabelProducts, pageGallery as rawPageGallery, envelopeSizes as rawEnvelopeSizes, mergeFieldInstr as rawMergeFieldInstr, mergeVocabulary as rawMergeVocabulary, readRecipients as rawReadRecipients, chartMerge as rawChartMerge, isEncrypted as rawIsEncrypted, sniffFormat as rawSniffFormat, fragmentText as rawFragmentText, spacingPresets as rawSpacingPresets, styleSetInfos as rawStyleSetInfos, themeLibrary as rawThemeLibrary, htmlImageSources as rawHtmlImageSources, htmlToFragment as rawHtmlToFragment, latexToMathml as rawLatexToMathml, parseBibtex as rawParseBibtex, parseCslJson as rawParseCslJson, readAutoMarkFile as rawReadAutoMarkFile, newAutoMarkFile as rawNewAutoMarkFile, rtfToFragment as rawRtfToFragment, setClipboardNonce as rawSetClipboardNonce, opsAreViewOnly as rawOpsAreViewOnly } from "../wasm/docxtor.js";
-import { guardBinding, guarded } from "./crash.ts";
+import { guardBinding, guarded, markEngineLoaded } from "./crash.ts";
+import { EngineLoadError } from "./errors.ts";
 import { setEngineModule } from "./engine-module.ts";
 
 // Every call into the binding is watched for a trap (see crash.ts): the classes once, the loose functions here.
 guardBinding(DocxtorDoc);
 guardBinding(DocxtorCrypt);
+/** @internal */
 export const wasmPackageKind = guarded(rawPackageKind);
+/** @internal */
 export const wasmPackageAsTemplate = guarded(rawPackageAsTemplate);
+/** @internal */
 export const wasmPackageAsDocument = guarded(rawPackageAsDocument);
+/** @internal */
 export const wasmLabelProducts = guarded(rawLabelProducts);
+/** @internal */
 export const wasmPageGallery = guarded(rawPageGallery);
+/** @internal */
 export const wasmEnvelopeSizes = guarded(rawEnvelopeSizes);
+/** @internal */
 export const wasmMergeFieldInstr = guarded(rawMergeFieldInstr);
+/** @internal */
 export const wasmMergeVocabulary = guarded(rawMergeVocabulary);
+/** @internal */
 export const wasmReadRecipients = guarded(rawReadRecipients);
+/** @internal */
 export const wasmChartMerge = guarded(rawChartMerge);
+/** @internal */
 export const wasmIsEncrypted = guarded(rawIsEncrypted);
+/** @internal */
 export const wasmSniffFormat = guarded(rawSniffFormat);
+/** @internal */
 export const wasmFragmentText = guarded(rawFragmentText);
+/** @internal */
 export const wasmSpacingPresets = guarded(rawSpacingPresets);
+/** @internal */
 export const wasmStyleSetInfos = guarded(rawStyleSetInfos);
+/** @internal */
 export const wasmThemeLibrary = guarded(rawThemeLibrary);
+/** @internal */
 export const wasmHtmlImageSources = guarded(rawHtmlImageSources);
+/** @internal */
 export const wasmHtmlToFragment = guarded(rawHtmlToFragment);
+/** @internal */
 export const wasmLatexToMathml = guarded(rawLatexToMathml);
+/** @internal */
 export const wasmParseBibtex = guarded(rawParseBibtex);
+/** @internal */
 export const wasmParseCslJson = guarded(rawParseCslJson);
+/** @internal */
 export const wasmReadAutoMarkFile = guarded(rawReadAutoMarkFile);
+/** @internal */
 export const wasmNewAutoMarkFile = guarded(rawNewAutoMarkFile);
+/** @internal */
 export const wasmRtfToFragment = guarded(rawRtfToFragment);
+/** @internal */
 export const wasmSetClipboardNonce = guarded(rawSetClipboardNonce);
+/** @internal */
 export const wasmOpsAreViewOnly = guarded(rawOpsAreViewOnly);
 
 
@@ -73,8 +100,12 @@ export function loadEngine(source?: WasmSource): Promise<unknown> {
   ready ??= (source === undefined ? compiledOffPage() : Promise.resolve(source)).then((src) => (setEngineModule(src), src)).then((src) => init(src === undefined ? undefined : { module_or_path: src })).then((r) => {
     // A secret for this page load: fragments Docxtor copies carry it, so a paste knows its own (see `Fragment.origin`).
     const bytes = crypto.getRandomValues(new Uint8Array(24));
+    markEngineLoaded();
     wasmSetClipboardNonce(Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(""));
     return r;
+  }).catch((e: unknown) => {
+    ready = null; // a later call tries again
+    throw new EngineLoadError(e);
   });
   return ready;
 }

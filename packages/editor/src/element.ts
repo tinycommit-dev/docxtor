@@ -9,6 +9,7 @@
 // fonts (a stylesheet URL to self-host the fonts, or "none" if the page already loads them).
 import { t } from "@docxtor/extensions";
 import { DocxtorEditor } from "./docxtor-editor";
+import { EditorError } from "./errors";
 import type { SpellingProvider } from "./spelling/types";
 import type { Theme } from "./ui/dom";
 
@@ -68,27 +69,27 @@ export class DocxtorEditorElement extends ElementBase {
 
   /** Open .docx bytes. A password-protected file needs `password` (see `DocxtorEditor.open`). */
   async load(bytes: Uint8Array | ArrayBuffer, name = this.getAttribute("name") ?? "document.docx", password?: string) {
-    if (!this.editor) throw new Error("<docxtor-editor> is not connected");
+    if (!this.editor) throw new EditorError("not_connected", "<docxtor-editor> is not connected");
     await this.editor.open(bytes, name, password);
     this.dispatchEvent(new CustomEvent("docxtor-ready"));
   }
 
   /** The document as .docx bytes. */
   save(): Uint8Array {
-    if (!this.editor) throw new Error("<docxtor-editor> is not connected");
+    if (!this.editor) throw new EditorError("not_connected", "<docxtor-editor> is not connected");
     return this.editor.save();
   }
 
   /** The same bytes as `save()`, made in steps with the compressing in a worker (see `DocxtorEditor.saveInSteps`). */
   saveInSteps(): Promise<Uint8Array> {
-    if (!this.editor) return Promise.reject(new Error("<docxtor-editor> is not connected"));
+    if (!this.editor) return Promise.reject(new EditorError("not_connected", "<docxtor-editor> is not connected"));
     return this.editor.saveInSteps();
   }
 
   private async loadUrl(src: string) {
     try {
       const res = await fetch(src);
-      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      if (!res.ok) throw new EditorError("fetch_failed", `${res.status} ${res.statusText}`, res.status);
       await this.load(await res.arrayBuffer(), this.getAttribute("name") ?? decodeURIComponent(src.split("/").pop() ?? "document.docx"));
     } catch (e) {
       this.dispatchEvent(new CustomEvent("docxtor-error", { detail: { message: t("Couldn't open {src}: {reason}", { src, reason: (e as Error).message }) } }));

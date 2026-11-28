@@ -1,5 +1,6 @@
 // What opening a file did, and why a file could not be opened. The engine reports codes, not sentences:
 // the editor words them in the person's language (see `describeOpenReport` in @docxtor/editor).
+import { DocxtorError } from "./errors.ts";
 
 /** The kinds of file the engine opens. `docx` covers .docx, .docm and .dotx (Strict Open XML is a note, not a format). */
 export type OpenFormat = "docx" | "flat-opc" | "word2003" | "odt" | "rtf" | "html" | "doc";
@@ -27,18 +28,20 @@ export interface OpenReport {
 /** What a file's bytes say it is (`Engine.sniff`). */
 export type SniffedFormat = "word" | "odt" | "flat-opc" | "word-2003" | "rtf" | "html" | "doc" | "encrypted" | `foreign:${string}` | "unknown";
 
+/** The `code` of an `OpenError`; the class says what each one means. */
+export type OpenCode = "empty" | "unknown" | "not-word" | "damaged" | "damaged-zip" | "no-text" | "too-big" | "doc-encrypted" | "encrypted";
+
 /**
  * Why a file could not be opened. `code`: `empty`, `unknown` (not a kind of file Docxtor knows), `not-word` (`detail` says
  * what it is: `spreadsheet`, `presentation`, `pdf`, `epub`, `image`, `archive`...), `damaged` (nothing could be read),
- * `no-text` (no document part could be found), `too-big` (past the input budget: too large, too many parts or nested too deeply), `doc-encrypted` (an old Word file with a password) or `encrypted`.
+ * `damaged-zip` (not a readable zip), `no-text` (no document part could be found), `too-big` (past the input budget: too large, too many parts or nested too deeply), `doc-encrypted` (an old Word file with a password) or `encrypted`.
  */
-export class OpenError extends Error {
-  readonly code: string;
+export class OpenError extends DocxtorError {
+  declare readonly code: OpenCode;
   readonly detail: string;
-  constructor(code: string, detail: string, message: string) {
-    super(message);
+  constructor(code: OpenCode, detail: string, message: string) {
+    super(code, message);
     this.name = "OpenError";
-    this.code = code;
     this.detail = detail;
   }
 }
@@ -46,5 +49,5 @@ export class OpenError extends Error {
 /** The engine's `docxtor-open:<code>:<detail>: <text>` errors as `OpenError`s; anything else comes back as it is. */
 export function openError(e: unknown): unknown {
   const m = /^docxtor-open:([\w-]+):([^:]*): ([\s\S]*)$/.exec(e instanceof Error ? e.message : String(e));
-  return m ? new OpenError(m[1], m[2], m[3]) : e;
+  return m ? new OpenError(m[1] as OpenCode, m[2], m[3]) : e;
 }

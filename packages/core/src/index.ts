@@ -17,9 +17,10 @@ const wasmParseBibtex = guarded(rawParseBibtex);
 const wasmParseCslJson = guarded(rawParseCslJson);
 
 export { assertEngineSound, engineCrash, EngineCrashedError, onEngineCrash, type EngineCrashedCode } from "./crash.ts";
-export { CryptError, EncryptedError, Engine, type PerfMeter, isEncrypted, loadEngine, packageAsDocument, packageAsTemplate, packageKind, WrongPasswordError, type CryptCode, type SaveInfo, type WasmSource } from "./engine.ts";
+export { CryptError, EncryptedError, Engine, isEncrypted, loadEngine, packageAsDocument, packageAsTemplate, packageKind, WrongPasswordError, type CryptCode, type SaveInfo, type WasmSource } from "./engine.ts";
 export * from "./types.ts";
-export { OpenError, type OpenFormat, type OpenNote, type OpenReport, type SniffedFormat } from "./open-types.ts";
+export { DocumentClosedError, DocxtorError, EngineError, EngineLoadError, EngineNotLoadedError, type DocumentClosedCode, type EngineErrorCode, type EngineLoadCode, type EngineNotLoadedCode } from "./errors.ts";
+export { OpenError, type OpenCode, type OpenFormat, type OpenNote, type OpenReport, type SniffedFormat } from "./open-types.ts";
 export * from "./find-types.ts";
 export * from "./outline-types.ts";
 export * from "./shapes.ts";

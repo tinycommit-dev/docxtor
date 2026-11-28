@@ -508,7 +508,7 @@ export function showFidelity(app: App) {
 export function updateWords(app: App) {
   window.clearTimeout(app.wordsTimer);
   app.wordsTimer = window.setTimeout(() => {
-    const n = app.engine?.raw.wordCount() ?? 0;
+    const n = app.engine?.wordCount() ?? 0;
     app.wordsReadout.textContent = tn(n, "{n} word", "{n} words");
   }, 300);
 }

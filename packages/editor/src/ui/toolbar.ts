@@ -349,8 +349,8 @@ export class Toolbar {
     css(this.colorBar, "background", hex(r.color) ?? "var(--ink)");
     const hl = HIGHLIGHTS.find(([n]) => n === r.highlight)?.[1];
     css(this.hlBar, "background", hl ?? hex(r.shading) ?? "transparent");
-    this.btns.undo.disabled = this.btns.undoList.disabled = !this.ed.engine?.raw.canUndo();
-    this.btns.redo.disabled = this.btns.redoList.disabled = !this.ed.engine?.raw.canRedo();
+    this.btns.undo.disabled = this.btns.undoList.disabled = !this.ed.engine?.canUndo();
+    this.btns.redo.disabled = this.btns.redoList.disabled = !this.ed.engine?.canRedo();
     this.updateContributed();
   }
 

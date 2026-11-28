@@ -6,6 +6,7 @@ import type { DocxtorDoc } from "../wasm/docxtor.js";
  * It is on when `globalThis.__DOCXTOR_CHECKS__ === true` before an Engine is made. A rule an edit breaks is reported with
  * `console.error("Docxtor invariant broken: " + JSON.stringify(violation))`; the browser test watchdog fails on that prefix.
  * Every call on the document (edits, undo, tools, save...) is followed by a look at what the engine found, so none is missed.
+ * @internal
  */
 export function watched(raw: DocxtorDoc): DocxtorDoc {
   raw.setInvariantChecks(true);
@@ -37,11 +38,13 @@ export function watched(raw: DocxtorDoc): DocxtorDoc {
  * What the performance harness reads (see docs/performance/index.md). It is on when `globalThis.__DOCXTOR_PERF__` is an object
  * before an Engine is made: every call into the engine is then counted by method (calls, JSON characters sent and
  * received, milliseconds inside the call). Off, nothing here runs.
+ * @internal
  */
 export interface PerfMeter {
   /** `inChars` and `outChars` count JSON and other text; `inBytes` and `outBytes` the files that cross as bytes (a save, an open). */
   calls: Record<string, { n: number; inChars: number; outChars: number; inBytes?: number; outBytes?: number; ms: number }>;
 }
+/** @internal */
 export function metered(raw: DocxtorDoc, meter: PerfMeter): DocxtorDoc {
   const size = (v: unknown): number => (typeof v === "string" ? v.length : 0);
   const bytes = (v: unknown): number => (v instanceof Uint8Array ? v.byteLength : 0);

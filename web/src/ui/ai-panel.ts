@@ -276,11 +276,11 @@ export class AIPanel {
     await this.onRunStart?.(text).catch(() => undefined);
     // Asking again keeps what the last answer changed (undo still has it), so only one review holds undo history at a time.
     this.pendingReview?.();
-    const raw = this.ed.engine.raw;
-    const checkpoint = raw.checkpoint();
+    const engine = this.ed.engine;
+    const checkpoint = engine.checkpoint();
     // The undo history is trimmed to a memory budget; the steps of this run and its review must survive that, or
     // the changes could not be shown or reverted as one.
-    raw.pinCheckpoint(checkpoint);
+    engine.pinCheckpoint(checkpoint);
     const thinking = h("div", { class: "thinking" }, h("i", {}), h("span", {}, t("Thinking")));
     this.log.append(thinking);
     this.scroll();
@@ -335,7 +335,7 @@ export class AIPanel {
       this.setBusy(false);
       const changed = this.review(checkpoint);
       // The review card holds the pin until it is settled; with no card there is nothing to revert.
-      if (!changed) raw.unpinCheckpoint(checkpoint);
+      if (!changed) engine.unpinCheckpoint(checkpoint);
       this.scroll();
       if (changed) void this.onRunEnd?.(text, changed, this.settings.model);
     }
@@ -343,8 +343,8 @@ export class AIPanel {
 
   /** Code-editor style review of what the agent changed. */
   private review(checkpoint: number): number {
-    const raw = this.ed.engine.raw;
-    const diff: [number, string | null, string | null][] = JSON.parse(raw.diffSince(checkpoint));
+    const engine = this.ed.engine;
+    const diff = engine.diffSince(checkpoint);
     if (!diff.length) return 0;
     this.ed.aiMarks = new Set(diff.filter((d) => d[2] !== null).map((d) => d[0]));
     this.ed.refresh({ keepScroll: true });
@@ -373,7 +373,7 @@ export class AIPanel {
       released = true;
       if (this.pendingReview === keepOnNewRun) this.pendingReview = null;
       try {
-        raw.unpinCheckpoint(checkpoint);
+        engine.unpinCheckpoint(checkpoint);
       } catch {
         // The document was closed meanwhile; its history went with it.
       }
@@ -389,7 +389,7 @@ export class AIPanel {
     this.pendingReview = keepOnNewRun;
     keep.addEventListener("click", keepOnNewRun);
     revert.addEventListener("click", () => {
-      raw.revertTo(checkpoint);
+      engine.revertTo(checkpoint);
       this.ed.refresh({ keepScroll: true });
       settle(t("Reverted."));
     });

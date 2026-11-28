@@ -132,7 +132,7 @@ export const fieldMethods = {
    * this layout, in the tool's own undo step, as the menu commands do. The one place the assistant and `ctx.ai.tool` run engine tools.
    */
   runTool(this: Editor, name: string, input: unknown): string {
-    const out = this.engine.raw.callTool(name, JSON.stringify(input));
+    const out = this.engine.runTool(name, input);
     if (PAGED_TOOLS.has(name) && !this.readOnly) {
       this.refresh({ keepScroll: true });
       this.runUpdateFields(true, this.sel);

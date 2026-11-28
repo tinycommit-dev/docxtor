@@ -1,5 +1,6 @@
 // The extension host: activates extensions, keeps what they contribute in registries the editor and
 // app render from, and removes all of it again when an extension is disabled.
+import { ExtensionError } from "./errors.ts";
 import { formatChord, parseChord, type Chord, type KeyLike } from "./keys.ts";
 import type { LanguagePack } from "./l10n.ts";
 import type { AtMenuProvider, AtMenuSection, DocBuildingBlock, DropdownPreset, FileProvider, FileRef, LinkPreview, LinkPreviewProvider, PeopleProvider, Person } from "./smart.ts";
@@ -236,8 +237,8 @@ export class ExtensionHost {
 
   /** Add an extension and activate it (unless `enabled: false`). Resolves once it's active. */
   async add(ext: Extension, opts: AddOptions = {}): Promise<void> {
-    if (!ext?.id || typeof ext.activate !== "function") throw new Error("An extension needs an id and an activate() function");
-    if (this.slots.has(ext.id)) throw new Error(`Extension ${ext.id} is already added`);
+    if (!ext?.id || typeof ext.activate !== "function") throw new ExtensionError("invalid_extension", "An extension needs an id and an activate() function");
+    if (this.slots.has(ext.id)) throw new ExtensionError("duplicate_id", `Extension ${ext.id} is already added`);
     const slot: Slot = { ext, opts, enabled: opts.required || opts.enabled !== false, active: false, subscriptions: [] };
     this.slots.set(ext.id, slot);
     if (slot.enabled) await this.activate(slot);
@@ -304,7 +305,7 @@ export class ExtensionHost {
 
   private slot(id: string): Slot {
     const s = this.slots.get(id);
-    if (!s) throw new Error(`No extension ${id}`);
+    if (!s) throw new ExtensionError("unknown_extension", `No extension ${id}`);
     return s;
   }
 
@@ -418,9 +419,9 @@ export class ExtensionHost {
   // -- commands --------------------------------------------------------------
 
   registerCommand(id: string, run: (...args: unknown[]) => unknown, opts: CommandOptions, extension: string): Disposable {
-    if (!id || typeof run !== "function") throw new Error("A command needs an id and a function");
-    if (!opts?.title) throw new Error(`Command ${id} needs a title`);
-    if (this.command(id)) throw new Error(`Command ${id} is already registered`);
+    if (!id || typeof run !== "function") throw new ExtensionError("invalid_command", "A command needs an id and a function");
+    if (!opts?.title) throw new ExtensionError("invalid_command", `Command ${id} needs a title`);
+    if (this.command(id)) throw new ExtensionError("duplicate_id", `Command ${id} is already registered`);
     const cmd: Command = { ...opts, id, run, extension };
     const specs = cmd.keybinding === undefined ? [] : Array.isArray(cmd.keybinding) ? cmd.keybinding : [cmd.keybinding];
     this.chords.set(cmd, specs.map((k) => parseChord(k, this.mac)));
@@ -457,7 +458,7 @@ export class ExtensionHost {
    */
   async execute<T = unknown>(id: string, ...args: unknown[]): Promise<CommandResult<T>> {
     const cmd = this.command(id);
-    if (!cmd) throw new Error(`No command ${id}`);
+    if (!cmd) throw new ExtensionError("unknown_command", `No command ${id}`);
     if (!this.enabled(cmd)) return { status: "unavailable" };
     // Only a command that asks waits for the answer: the rest run straight away, as a shortcut expects.
     if (this.caution(id)?.kind === "ask" && !(await this.ask(id, ...args))) return { status: "declined" };

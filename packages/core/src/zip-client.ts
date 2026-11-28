@@ -111,7 +111,7 @@ async function ask<T extends Uint8Array | string>(packed: Uint8Array, original: 
 }
 
 /**
- * The .docx zip of `packed` (from `DocxtorDoc.savePackedPieces`, joined), made off the main thread where it can be. `packed` moves to the worker; when the worker
+ * The .docx zip of `packed` (the engine's packed pieces, joined), made off the main thread where it can be. `packed` moves to the worker; when the worker
  * fails after that, `again` gives the parts once more for the page to zip.
  */
 export function zipOffThread(packed: Uint8Array, again: () => Uint8Array = () => packed): Promise<Uint8Array> {

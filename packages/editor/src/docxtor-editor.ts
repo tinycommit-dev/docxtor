@@ -5,6 +5,7 @@ import { Engine, loadEngine, OpenError, type FormatState, type Op, type OpResult
 import { currentLocale, ExtensionHost, textDirection, msg, pickLanguage, PSEUDO_LOCALE, setLanguage, sortViews, t, type AddOptions, type CommandResult, type Disposable, type DocumentApi, type DocumentSource, type Extension, type HostServices, type Importer, type OpenNotice, type UiApi, type ViewMode } from "@docxtor/extensions";
 import { builtinExtensions } from "./builtins";
 import { describeOpenError, describeOpenReport } from "./open-report";
+import { EditorError } from "./errors";
 import type { SpellingProvider } from "./spelling/types";
 import { Editor, type StoryEdit } from "./editor/editor";
 import { SplitWindow } from "./editor/split";
@@ -523,7 +524,7 @@ export class DocxtorEditor {
    * change; the host decides whether that counts as an edit to save. The password stays in memory.
    */
   setPassword(password: string | null) {
-    if (!this.engine) throw new Error(t("No document is open"));
+    if (!this.engine) throw new EditorError("no_document", t("No document is open"));
     this.engine.setPassword(password);
   }
 
@@ -638,7 +639,7 @@ export class DocxtorEditor {
 
   /** The document as .docx bytes. */
   save(): Uint8Array {
-    if (!this.editor.engine) throw new Error(t("No document is open"));
+    if (!this.editor.engine) throw new EditorError("no_document", t("No document is open"));
     return this.editor.engine.save();
   }
 
@@ -647,16 +648,16 @@ export class DocxtorEditor {
    * page, and the engine never builds the whole file at once (`save()` does, for the length of the call). What ⌘S / Ctrl-S uses.
    */
   async saveInSteps(): Promise<Uint8Array> {
-    if (!this.editor.engine) throw new Error(t("No document is open"));
+    if (!this.editor.engine) throw new EditorError("no_document", t("No document is open"));
     return (await this.editor.engine.saveInSteps()).bytes;
   }
 
   /** Export with a registered exporter: `docx`, `markdown`, `text`, or one an extension added. */
   async export(id = "docx"): Promise<ExportedFile> {
     const engine = this.editor.engine;
-    if (!engine) throw new Error(t("No document is open"));
+    if (!engine) throw new EditorError("no_document", t("No document is open"));
     const ex = this.extensions.exporter(id);
-    if (!ex) throw new Error(t("Nothing exports as {format}", { format: id }));
+    if (!ex) throw new EditorError("no_exporter", t("Nothing exports as {format}", { format: id }));
     // Fields are brought up to date first (a setting, on by default), PDF included.
     await this.editor.updateFieldsForOutput();
     const out = await ex.export(engine);
@@ -690,7 +691,7 @@ export class DocxtorEditor {
       const kind = Engine.sniff(bytes);
       if (!bytes.length) throw new OpenError("empty", "", "");
       if (kind.startsWith("foreign:")) throw new OpenError("not-word", kind.slice(8), "");
-      throw new Error(t("Docxtor can't open {name}. It opens {formats}.", { name, formats: this.importLabels() }));
+      throw new EditorError("unsupported_format", t("Docxtor can't open {name}. It opens {formats}.", { name, formats: this.importLabels() }));
     }
     return this.convertWith(importer, bytes, name);
   }
@@ -1050,11 +1051,11 @@ export class DocxtorEditor {
   private documentApi(): DocumentApi {
     const ed = () => this.editor;
     const engine = () => {
-      if (!this.editor.engine) throw new Error(t("No document is open"));
+      if (!this.editor.engine) throw new EditorError("no_document", t("No document is open"));
       return this.editor.engine;
     };
     const writable = () => {
-      if (this.readOnly) throw new Error(t("The document is read-only"));
+      if (this.readOnly) throw new EditorError("read_only", t("The document is read-only"));
       return engine();
     };
     const sub = (off: () => void): Disposable => ({ dispose: off });
