@@ -184,6 +184,13 @@ fn absolute(p: &str) -> String {
 }
 
 fn main() {
+    match std::env::args().nth(1).as_deref() {
+        Some("--version" | "-V") => return println!("docxtor-mcp {}", env!("CARGO_PKG_VERSION")),
+        Some("--help" | "-h") => {
+            return println!("docxtor-mcp {}: an MCP server for .docx files over stdio. Add it to an MCP client as a command; see https://docxtor.tinycommit.dev/docs/ai/#mcp-server", env!("CARGO_PKG_VERSION"))
+        }
+        _ => {}
+    }
     let mut server = Server {
         docs: HashMap::new(),
         sessions: HashMap::new(),
