@@ -19,7 +19,7 @@
     "notices": "node scripts/notices.mjs",
     "check:paths": "node scripts/check-private-paths.mjs",
     "check:notices": "node scripts/notices.mjs --check && node --test scripts/notices.test.mjs",
-    "test:release": "node scripts/headers.mjs --check && node --test scripts/headers.test.mjs scripts/package-web.test.mjs scripts/release.test.mjs scripts/nginx-config.test.mjs scripts/package-cli.test.mjs",
+    "test:release": "node scripts/headers.mjs --check && node --test scripts/headers.test.mjs scripts/package-web.test.mjs scripts/release.test.mjs scripts/release-jobs.test.mjs scripts/nginx-config.test.mjs scripts/package-cli.test.mjs",
     "test:docs": "node --test scripts/docs-examples.test.mjs scripts/docs-site.test.mjs examples/ai-proxy/proxy.test.mjs scripts/privacy.test.mjs scripts/voice.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:core": "DOCXTOR_BROWSERS=firefox,webkit playwright test --grep @core",
