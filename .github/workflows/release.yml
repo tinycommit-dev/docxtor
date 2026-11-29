@@ -377,8 +377,9 @@ jobs:
 
   # The GitHub release: every archive, SHA256SUMS over all of them, build provenance for each, and the CHANGELOG section as the notes.
   release:
-    if: ${{ !inputs.dry_run && !inputs.site_only }}
-    needs: [gates, version, cli, web, image, preview]
+    # Each job that publishes names the results it needs: without a status function, GitHub would skip it because `checked` (site-only) was skipped earlier in the chain (scripts/release-jobs.test.mjs).
+    if: ${{ !cancelled() && !inputs.dry_run && !inputs.site_only && needs.gates.result == 'success' && needs.version.result == 'success' && needs.cli.result == 'success' && needs.web.result == 'success' && needs.image.result == 'success' && needs.preview.result == 'success' && needs.packages.result == 'success' }}
+    needs: [gates, version, cli, web, image, preview, packages]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -470,7 +471,7 @@ jobs:
   # already on npm is skipped, so a re-run finishes what a failed one left. A package's first version cannot be published this way
   # (npm needs the package to exist before it trusts a workflow): docs/deploy.md, "Once: npm".
   npm:
-    if: ${{ !inputs.dry_run && !inputs.site_only }}
+    if: ${{ !cancelled() && !inputs.dry_run && !inputs.site_only && needs.version.result == 'success' && needs.packages.result == 'success' && needs.release.result == 'success' }}
     needs: [version, packages, release]
     runs-on: ubuntu-24.04
     environment: npm # in the repository's settings, "Required reviewers" on this environment make the publish wait for a person (optional)
@@ -530,7 +531,7 @@ jobs:
           command: pages deploy web/dist --project-name=${{ env.PAGES_PROJECT }} --branch=main --commit-dirty=true
 
   image-latest:
-    if: ${{ needs.version.outputs.prerelease != 'true' }}
+    if: ${{ !cancelled() && needs.version.outputs.prerelease != 'true' && needs.version.result == 'success' && needs.image.result == 'success' && needs.release.result == 'success' }}
     needs: [version, image, release]
     runs-on: ubuntu-24.04
     permissions:
