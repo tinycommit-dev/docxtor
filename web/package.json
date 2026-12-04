@@ -11,10 +11,10 @@
     "test": "node --experimental-strip-types --test \"test/*.test.ts\""
   },
   "devDependencies": {
-    "vite": "^8.3.4"
+    "vite": "^8.4.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
+    "@anthropic-ai/sdk": "^1.16.0",
     "@docxtor/core": "*",
     "@docxtor/editor": "*",
     "@docxtor/extensions": "*",
