@@ -49,7 +49,7 @@ jobs:
         with:
           node-version: 24
       - name: Install cargo-audit 0.23.0 and cargo-deny 0.21.0
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-audit@0.23.0,cargo-deny@0.21.0
       - name: Rust advisories (cargo audit)
@@ -124,7 +124,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install wasm-pack 0.15.0
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasm-pack@0.15.0
       - name: Build
@@ -137,7 +137,7 @@ jobs:
       - name: Engine runs in Node
         run: npm test
       - name: Install cargo-about
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: cargo-about@0.9.3
       - name: Licence notices are current and every shipped dependency has an allowed licence
@@ -161,7 +161,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install wasm-pack 0.15.0
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasm-pack@0.15.0
       - run: npm ci
@@ -197,7 +197,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install wasm-pack 0.15.0
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasm-pack@0.15.0
       - name: Build the engine and the spelling checker
@@ -306,7 +306,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install wasm-pack 0.15.0
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
         with:
           tool: wasm-pack@0.15.0
       - name: Build the engine
