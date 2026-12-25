@@ -11,7 +11,7 @@ homepage = "https://docxtor.tinycommit.dev"
 
 [workspace.dependencies]
 docxtor-core = { path = "crates/docxtor-core", version = "0.1.0" }
-quick-xml = "0.42"
+quick-xml = "0.43"
 zip = { version = "9.0.5", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
